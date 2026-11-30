@@ -70,7 +70,15 @@ jobs:
       - name: Push image
         run: |
           for image in "${GHCR_IMAGE,,}" "$QUAY_IMAGE"; do
-            oras cp --from-oci-layout "$LAYOUT" "$image:$PLATFORM"
+            for attempt in 1 2 3; do
+              if oras cp --from-oci-layout "$LAYOUT" "$image:$PLATFORM"; then
+                break
+              fi
+              if (( attempt == 3 )); then
+                exit 1
+              fi
+              sleep $((attempt * 10))
+            done
           done
 
   # stitch each channel's per-arch images into one index under the channel's tags
