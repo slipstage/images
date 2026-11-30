@@ -80,7 +80,6 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
-      max-parallel: 1
       matrix:
         channel: ${{ fromJSON(inputs.channels) }}
     # only registry calls, so the lightweight runner and no mkosi image
