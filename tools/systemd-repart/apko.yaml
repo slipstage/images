@@ -16,7 +16,7 @@ accounts:
   run-as: 0
 
 entrypoint:
-  command: /usr/bin/systemd-repart
+  command: systemd-repart
 cmd: --help
 
 environment:

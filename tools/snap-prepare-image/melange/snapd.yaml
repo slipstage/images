@@ -1,0 +1,62 @@
+package:
+  name: snapd
+  version: "2.78"
+  epoch: 0
+  description: the snap command, for seeding snaps into images with snap prepare-image
+  copyright:
+    - license: GPL-3.0-only
+  dependencies:
+    runtime:
+      # snap reads and writes snaps with unsquashfs and mksquashfs
+      - squashfs-tools
+
+environment:
+  contents:
+    repositories:
+      - https://packages.wolfi.dev/os
+    keyring:
+      - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
+    packages:
+      - build-base
+      - busybox
+      # the model subpackage fetches from the store over https
+      - ca-certificates-bundle
+      - go-1.26
+  environment:
+    # build with wolfi's go, don't download another toolchain
+    GOTOOLCHAIN: local
+    GOFLAGS: -trimpath
+
+pipeline:
+  - uses: git-checkout
+    with:
+      repository: https://github.com/snapcore/snapd
+      tag: ${{package.version}}
+
+  # since 2.78 snapd is one binary: called as anything but snapd it's the snap cli.
+  # built like upstream's packaging/snapd.mk
+  - runs: |
+      ./mkversion.sh "${{package.version}}"
+      go build -tags nosecboot -buildmode=pie -o snapd ./cmd/snapd
+      install -Dm755 snapd ${{targets.destdir}}/usr/libexec/snapd/snapd
+      mkdir -p ${{targets.destdir}}/usr/bin
+      ln -s ../libexec/snapd/snapd ${{targets.destdir}}/usr/bin/snap
+
+  - uses: strip
+
+subpackages:
+  # canonical's generic classic model, a fixed signed assertion every classic seed can use.
+  # fetched at build time, so snap prepare-image needs no model download
+  - name: snapd-model-generic-classic
+    description: the generic classic model assertion, for snap prepare-image --classic
+    pipeline:
+      - runs: |
+          mkdir -p ${{targets.contextdir}}/usr/share/snapd/models
+          ${{targets.destdir}}/usr/bin/snap known --remote model \
+            series=16 brand-id=generic model=generic-classic \
+            > ${{targets.contextdir}}/usr/share/snapd/models/generic-classic.model
+
+update:
+  enabled: true
+  github:
+    identifier: snapcore/snapd

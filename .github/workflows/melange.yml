@@ -1,0 +1,56 @@
+# Builds a tool's melange packages on each architecture, for apko.yml to install.
+name: melange
+
+on:
+  workflow_call:
+    inputs:
+      tool:
+        type: string
+        required: true
+      # json list of tools/<tool>/melange/<package>.yaml, in build order
+      packages:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    container:
+      image: ghcr.io/wolfi-dev/sdk:latest
+      options: --privileged
+    defaults:
+      run:
+        shell: bash
+    env:
+      KEY: melange-${{ matrix.arch }}.rsa
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # throwaway key, apko.yml trusts it for this run's packages only
+      - name: Generate signing key
+        run: melange keygen "$KEY"
+
+      - name: Build packages
+        run: |
+          for package in ${{ join(fromJSON(inputs.packages), ' ') }}; do
+            melange build "tools/${{ inputs.tool }}/melange/$package.yaml" \
+              --arch ${{ matrix.arch }} \
+              --signing-key "$KEY" --keyring-append "$KEY.pub" \
+              --repository-append packages --out-dir packages
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: melange-${{ inputs.tool }}-${{ matrix.arch }}
+          path: |
+            packages/${{ matrix.arch }}
+            ${{ env.KEY }}.pub

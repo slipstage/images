@@ -1,0 +1,33 @@
+# Builds and publishes the snap-prepare-image image, which the builder seeds snaps into images with.
+name: snap-prepare-image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/snap-prepare-image/**
+      - .github/workflows/snap-prepare-image.yml
+      - .github/workflows/melange.yml
+      - .github/workflows/apko.yml
+  schedule:
+    - cron: "45 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  packages:
+    uses: ./.github/workflows/melange.yml
+    with:
+      tool: snap-prepare-image
+      packages: '["squashfs-tools", "snapd"]'
+
+  image:
+    needs: packages
+    uses: ./.github/workflows/apko.yml
+    secrets: inherit
+    with:
+      tool: snap-prepare-image
+      melange: true

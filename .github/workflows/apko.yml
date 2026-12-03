@@ -1,0 +1,61 @@
+# Builds a tool's image from tools/<tool>/apko.yaml and publishes it for amd64 and arm64.
+name: apko
+
+on:
+  workflow_call:
+    inputs:
+      tool:
+        type: string
+        required: true
+      # install packages built by melange.yml
+      melange:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-26.04
+    container:
+      image: ghcr.io/wolfi-dev/sdk:latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - if: inputs.melange
+        uses: actions/download-artifact@v8
+        with:
+          pattern: melange-${{ inputs.tool }}-*
+          merge-multiple: true
+
+      - name: Log in to github container registry
+        run: apko login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to quay container registry
+        run: apko login quay.io --username "$QUAY_USERNAME" --password-stdin <<< "$QUAY_TOKEN"
+        env:
+          QUAY_USERNAME: ${{ vars.QUAY_USERNAME }}
+          QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
+
+      - name: Publish
+        run: |
+          local=()
+          if ${{ inputs.melange }}; then
+            local+=(--repository-append packages)
+            for key in melange-*.rsa.pub; do local+=(--keyring-append "$key"); done
+          fi
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) apko publish "tools/${{ inputs.tool }}/apko.yaml" \
+            "ghcr.io/slipspace-infra/system-images/${{ inputs.tool }}:latest" \
+            "quay.io/slipspace-infra/system-images/${{ inputs.tool }}:latest" \
+            --arch x86_64,aarch64 \
+            --annotations "org.opencontainers.image.revision:$GITHUB_SHA" \
+            "${local[@]}"

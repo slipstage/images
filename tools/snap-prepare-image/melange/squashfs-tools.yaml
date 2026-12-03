@@ -1,0 +1,44 @@
+package:
+  name: squashfs-tools
+  version: 4.7.5
+  epoch: 0
+  description: create and extract squashfs filesystems, which snaps are
+  copyright:
+    - license: GPL-2.0-or-later
+
+environment:
+  contents:
+    repositories:
+      - https://packages.wolfi.dev/os
+    keyring:
+      - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
+    packages:
+      - build-base
+      - busybox
+      - lz4-dev
+      - lzo-dev
+      - xz-dev
+      - zlib-dev
+      - zstd-dev
+
+pipeline:
+  - uses: git-checkout
+    with:
+      repository: https://github.com/plougher/squashfs-tools
+      tag: ${{package.version}}
+
+  # every compressor is built by default. installed by hand: make install always runs the
+  # man page script, which needs gnu sed even to skip
+  - working-directory: squashfs-tools
+    runs: |
+      make -j$(nproc)
+      install -Dm755 -t ${{targets.destdir}}/usr/bin mksquashfs unsquashfs
+      ln -s mksquashfs ${{targets.destdir}}/usr/bin/sqfstar
+      ln -s unsquashfs ${{targets.destdir}}/usr/bin/sqfscat
+
+  - uses: strip
+
+update:
+  enabled: true
+  github:
+    identifier: plougher/squashfs-tools

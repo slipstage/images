@@ -1,0 +1,29 @@
+contents:
+  repositories:
+    - https://packages.wolfi.dev/os
+  keyring:
+    - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
+  packages:
+    - wolfi-baselayout
+    - ca-certificates-bundle
+    - snapd # melange package
+    - snapd-model-generic-classic # melange package
+
+accounts:
+  run-as: 0
+
+entrypoint:
+  command: snap prepare-image --classic /usr/share/snapd/models/generic-classic.model
+cmd: --help
+
+environment:
+  PATH: /usr/sbin:/usr/bin:/sbin:/bin
+  # no re-exec into a core snap
+  SNAP_REEXEC: "0"
+
+annotations:
+  org.opencontainers.image.title: snap-prepare-image
+  org.opencontainers.image.description: snap prepare-image, pinned, for seeding snaps into slipspace images
+  org.opencontainers.image.source: https://github.com/slipspace-infra/system-images
+  org.opencontainers.image.url: https://github.com/slipspace-infra/system-images
+  org.opencontainers.image.vendor: slipspace
