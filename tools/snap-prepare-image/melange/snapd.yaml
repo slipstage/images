@@ -1,7 +1,7 @@
 package:
   name: snapd
   version: "2.78"
-  epoch: 0
+  epoch: 1
   description: the snap command, for seeding snaps into images with snap prepare-image
   copyright:
     - license: GPL-3.0-only
@@ -30,11 +30,14 @@ environment:
 pipeline:
   - uses: git-checkout
     with:
-      repository: https://github.com/snapcore/snapd
+      repository: https://github.com/canonical/snapd
       tag: ${{package.version}}
 
-  # since 2.78 snapd is one binary: called as anything but snapd it's the snap cli.
-  # built like upstream's packaging/snapd.mk
+  # https://github.com/canonical/snapd/pull/18100 cherry-picked on top
+  - runs: |
+      git fetch -q --depth=2 origin pull/18100/head
+      git -c user.name=slipspace -c user.email=slipspace@localhost cherry-pick FETCH_HEAD
+
   - runs: |
       ./mkversion.sh "${{package.version}}"
       go build -tags nosecboot -buildmode=pie -o snapd ./cmd/snapd
@@ -45,8 +48,7 @@ pipeline:
   - uses: strip
 
 subpackages:
-  # canonical's generic classic model, a fixed signed assertion every classic seed can use.
-  # fetched at build time, so snap prepare-image needs no model download
+  # canonical's generic classic model, fetched at build time
   - name: snapd-model-generic-classic
     description: the generic classic model assertion, for snap prepare-image --classic
     pipeline:
@@ -59,4 +61,4 @@ subpackages:
 update:
   enabled: true
   github:
-    identifier: snapcore/snapd
+    identifier: canonical/snapd
