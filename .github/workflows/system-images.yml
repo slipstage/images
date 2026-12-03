@@ -79,12 +79,12 @@ jobs:
 
       # marks this channel and arch as pushed in this run, for the manifest job
       - name: Mark as built
-        run: touch "$GITHUB_WORKSPACE/built"
+        run: touch "$GITHUB_WORKSPACE/built-${{ matrix.arch }}"
 
       - uses: actions/upload-artifact@v7
         with:
           name: built-${{ matrix.channel }}-${{ matrix.arch }}
-          path: built
+          path: built-${{ matrix.arch }}
           retention-days: 1
 
   # stitch each channel's per-arch images into one index under the channel's tags.
@@ -107,11 +107,14 @@ jobs:
         continue-on-error: true
         with:
           pattern: built-${{ matrix.channel }}-*
+          # one folder however many artifacts match: a lone match would otherwise skip its subfolder
+          path: built
+          merge-multiple: true
 
       - name: Check every arch was built
         run: |
           for arch in $ARCHES; do
-            if [ ! -e "built-${{ matrix.channel }}-$arch/built" ]; then
+            if [ ! -e "built/built-$arch" ]; then
               echo "::error::${{ matrix.channel }}-$arch wasn't built in this run, leaving the ${{ matrix.channel }} tags as they are"
               exit 1
             fi
