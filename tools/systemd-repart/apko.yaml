@@ -26,6 +26,6 @@ environment:
 annotations:
   org.opencontainers.image.title: systemd-repart
   org.opencontainers.image.description: systemd-repart and mkfs, pinned, for writing slipspace disk images
-  org.opencontainers.image.source: https://github.com/slipspace-infra/system-images
-  org.opencontainers.image.url: https://github.com/slipspace-infra/system-images
+  org.opencontainers.image.source: https://github.com/slipstage/images
+  org.opencontainers.image.url: https://github.com/slipstage/images
   org.opencontainers.image.vendor: slipspace

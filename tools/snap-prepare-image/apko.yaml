@@ -24,6 +24,6 @@ environment:
 annotations:
   org.opencontainers.image.title: snap-prepare-image
   org.opencontainers.image.description: snap prepare-image, pinned, for seeding snaps into slipspace images
-  org.opencontainers.image.source: https://github.com/slipspace-infra/system-images
-  org.opencontainers.image.url: https://github.com/slipspace-infra/system-images
+  org.opencontainers.image.source: https://github.com/slipstage/images
+  org.opencontainers.image.url: https://github.com/slipstage/images
   org.opencontainers.image.vendor: slipspace

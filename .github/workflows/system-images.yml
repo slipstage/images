@@ -21,8 +21,10 @@ permissions:
   packages: write
 
 env:
-  GHCR_IMAGE: ghcr.io/${{ github.repository }}/${{ inputs.distro }}
-  QUAY_IMAGE: quay.io/slipspace-infra/system-images/${{ inputs.distro }}
+  GHCR_REGISTRY: ghcr.io
+  QUAY_REGISTRY: quay.io
+  IMAGE_NAME: ${{ github.repository }}
+  DISTRO: ${{ inputs.distro }}
 
 jobs:
   # one image per channel and architecture, each built natively and pushed as <channel>-<arch>
@@ -36,6 +38,7 @@ jobs:
         arch: ${{ fromJSON(inputs.arches) }}
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     container:
+      # the env context isn't available here, so this can't use GHCR_REGISTRY and IMAGE_NAME
       image: ghcr.io/${{ github.repository }}/mkosi:latest
       options: --privileged
     defaults:
@@ -58,20 +61,20 @@ jobs:
           build
 
       - name: Log in to github container registry
-        run: oras login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
+        run: oras login "$GHCR_REGISTRY" --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Log in to quay container registry
-        run: oras login quay.io --username "$QUAY_USERNAME" --password-stdin <<< "$QUAY_TOKEN"
+        run: oras login "$QUAY_REGISTRY" --username "$QUAY_USERNAME" --password-stdin <<< "$QUAY_TOKEN"
         env:
           QUAY_USERNAME: ${{ vars.QUAY_USERNAME }}
           QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
 
       - name: Push image
         run: |
-          for image in "${GHCR_IMAGE,,}" "$QUAY_IMAGE"; do
-            oras cp --from-oci-layout "$LAYOUT" "$image:$PLATFORM"
+          for registry in "$GHCR_REGISTRY" "$QUAY_REGISTRY"; do
+            oras cp --from-oci-layout "$LAYOUT" "$registry/$IMAGE_NAME/$DISTRO:$PLATFORM"
           done
 
       # marks this channel and arch as pushed in this run, for the manifest job
@@ -117,12 +120,12 @@ jobs:
       - uses: oras-project/setup-oras@v2.0.3
 
       - name: Log in to github container registry
-        run: oras login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
+        run: oras login "$GHCR_REGISTRY" --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Log in to quay container registry
-        run: oras login quay.io --username "$QUAY_USERNAME" --password-stdin <<< "$QUAY_TOKEN"
+        run: oras login "$QUAY_REGISTRY" --username "$QUAY_USERNAME" --password-stdin <<< "$QUAY_TOKEN"
         env:
           QUAY_USERNAME: ${{ vars.QUAY_USERNAME }}
           QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
@@ -132,8 +135,8 @@ jobs:
         run: |
           refs=()
           for arch in $ARCHES; do refs+=("${{ matrix.channel }}-$arch"); done
-          for image in "${GHCR_IMAGE,,}" "$QUAY_IMAGE"; do
-            oras manifest index create "$image:$TAGS" \
+          for registry in "$GHCR_REGISTRY" "$QUAY_REGISTRY"; do
+            oras manifest index create "$registry/$IMAGE_NAME/$DISTRO:$TAGS" \
               "${refs[@]}" \
               --annotation "org.opencontainers.image.revision=$GITHUB_SHA"
           done

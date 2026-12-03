@@ -16,6 +16,11 @@ permissions:
   contents: read
   packages: write
 
+env:
+  GHCR_REGISTRY: ghcr.io
+  QUAY_REGISTRY: quay.io
+  IMAGE_NAME: ${{ github.repository }}
+
 jobs:
   publish:
     runs-on: ubuntu-26.04
@@ -36,12 +41,12 @@ jobs:
           merge-multiple: true
 
       - name: Log in to github container registry
-        run: apko login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
+        run: apko login "$GHCR_REGISTRY" --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Log in to quay container registry
-        run: apko login quay.io --username "$QUAY_USERNAME" --password-stdin <<< "$QUAY_TOKEN"
+        run: apko login "$QUAY_REGISTRY" --username "$QUAY_USERNAME" --password-stdin <<< "$QUAY_TOKEN"
         env:
           QUAY_USERNAME: ${{ vars.QUAY_USERNAME }}
           QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
@@ -54,8 +59,8 @@ jobs:
             for key in melange-*.rsa.pub; do local+=(--keyring-append "$key"); done
           fi
           SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) apko publish "tools/${{ inputs.tool }}/apko.yaml" \
-            "ghcr.io/slipspace-infra/system-images/${{ inputs.tool }}:latest" \
-            "quay.io/slipspace-infra/system-images/${{ inputs.tool }}:latest" \
+            "$GHCR_REGISTRY/$IMAGE_NAME/${{ inputs.tool }}:latest" \
+            "$QUAY_REGISTRY/$IMAGE_NAME/${{ inputs.tool }}:latest" \
             --arch x86_64,aarch64 \
             --annotations "org.opencontainers.image.revision:$GITHUB_SHA" \
             "${local[@]}"
