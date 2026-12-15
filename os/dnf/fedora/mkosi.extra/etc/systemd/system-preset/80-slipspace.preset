@@ -1,0 +1,14 @@
+# fedora disables unlisted units
+enable home.mount
+
+# networkmanager everywhere: arch leaves it disabled, and systemd's own preset turns on
+# networkd next to it on debian, ubuntu and arch, so boot waits on two wait-online services
+enable NetworkManager.service
+enable NetworkManager-wait-online.service
+disable systemd-networkd*
+
+# resolved for dns everywhere, networkmanager hands it the servers it gets
+enable systemd-resolved.service
+
+# dbus-broker for the system bus where installed, debian leaves it off by default
+enable dbus-broker.service

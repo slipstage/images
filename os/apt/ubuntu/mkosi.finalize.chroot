@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+
+# name boot entries after the distro
+. /etc/os-release
+echo "$ID" > /etc/kernel/entry-token
+
+# drop what the build logged (apt, dnf, pacman, alternatives), keeping directories and the empty wtmp and co
+find /var/log -type f -size +0 -delete

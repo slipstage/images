@@ -1,0 +1,36 @@
+name: apt ubuntu
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - os/apt/ubuntu/**
+      - os/Dockerfile
+      - .github/workflows/apt-ubuntu.yml
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  ubuntu:
+    uses: Muqtxdir/gh-ci/.github/workflows/bake-docker-images.yml@main
+    with:
+      workdir: os/apt/ubuntu
+      # mkosi needs privileges to build the rootfs, and the Dockerfile is outside workdir
+      allow: |
+        security.insecure
+        fs.read=../..
+      arm64: true
+      push: ${{ github.ref_name == github.event.repository.default_branch }}
+    secrets:
+      registry-auth: |
+        - registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+        - registry: quay.io
+          username: ${{ vars.QUAY_USERNAME }}
+          password: ${{ secrets.QUAY_TOKEN }}

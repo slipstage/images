@@ -1,6 +1,0 @@
-#!/bin/sh
-# name boot entries after the distro
-
-set -e
-. /etc/os-release
-echo "$ID" > /etc/kernel/entry-token
