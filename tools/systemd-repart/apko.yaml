@@ -12,6 +12,10 @@ contents:
     - dosfstools
     - mtools
 
+archs:
+  - x86_64
+  - aarch64
+
 accounts:
   run-as: 0
 
